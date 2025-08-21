@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>FinnSeo — Конвертер URL</title>
+  <style>
+    body {
+      background-color: #f7f7f7;
+      color: #333;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    header {
+      background-color: #ffffff;
+      padding: 20px 30px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      display: flex;
+      align-items: center;
+    }
+
+    .logo {
+      font-size: 26px;
+      margin-right: 12px;
+      color: #999;
+    }
+
+    .title {
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+
+    main {
+      max-width: 960px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 180px;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      resize: vertical;
+      font-size: 15px;
+    }
+
+    .options {
+      margin: 24px 0;
+      padding: 15px 20px;
+      background-color: #fff;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+    }
+
+    .option {
+      margin: 8px 0;
+    }
+
+    label {
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    button {
+      background-color: #007aff;
+      color: white;
+      font-size: 16px;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      margin-bottom: 20px;
+      transition: background-color 0.2s ease;
+    }
+
+    button:hover {
+      background-color: #005fcc;
+    }
+
+    .result-block {
+      margin-bottom: 30px;
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.04);
+    }
+
+    .result-header {
+      padding: 10px 15px;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .result-header strong {
+      font-size: 15px;
+    }
+
+    .copy-btn {
+      background-color: #e5e5e5;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 14px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .copy-btn:hover {
+      background-color: #ccc;
+    }
+
+    .result-body {
+      padding: 15px;
+      white-space: pre-wrap;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 13px;
+      color: #aaa;
+      padding: 30px 0 15px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">🍏</div>
+    <div class="title">FinnSeo — Конвертер URL</div>
+  </header>
+
+  <main>
+    <textarea id="input" placeholder="Вставьте список URL..."></textarea>
+
+    <div class="options">
+      <div class="option"><label><input type="checkbox" id="keepHttp"> Оставить http/https</label></div>
+      <div class="option"><label><input type="checkbox" id="keepPath"> Оставить путь</label></div>
+      <div class="option"><label><input type="checkbox" id="keepQuery"> Оставить параметры</label></div>
+      <div class="option"><label><input type="checkbox" id="keepHash"> Оставить hash (#)</label></div>
+      <div class="option"><label><input type="checkbox" id="removeWWW"> Удалить WWW</label></div>
+      <div class="option"><label><input type="checkbox" id="removeSub"> Удалить поддомены</label></div>
+      <div class="option"><label><input type="checkbox" id="removeDup"> Удалить дубли</label></div>
+    </div>
+
+    <button onclick="convertUrls()">Преобразовать</button>
+
+    <div id="resultsContainer"></div>
+  </main>
+
+  <footer>
+    ⚒️ Created by Alvin — 2025
+  </footer>
+
+  <script>
+    function convertUrls() {
+      const input = document.getElementById("input").value.trim().split("\n");
+      const keepHttp = document.getElementById("keepHttp").checked;
+      const keepPath = document.getElementById("keepPath").checked;
+      const keepQuery = document.getElementById("keepQuery").checked;
+      const keepHash = document.getElementById("keepHash").checked;
+      const removeWWW = document.getElementById("removeWWW").checked;
+      const removeSub = document.getElementById("removeSub").checked;
+      const removeDup = document.getElementById("removeDup").checked;
+
+      let result = input.map(url => {
+        try {
+          let u = new URL(url.trim());
+          let domain = u.hostname;
+
+          if (removeWWW && domain.startsWith("www.")) {
+            domain = domain.slice(4);
+          }
+
+          if (removeSub) {
+            const parts = domain.split(".");
+            if (parts.length > 2) {
+              domain = parts.slice(-2).join(".");
+            }
+          }
+
+          let newUrl = "";
+          if (keepHttp) newUrl += u.protocol + "//";
+          newUrl += domain;
+          if (keepPath) newUrl += u.pathname;
+          if (keepQuery) newUrl += u.search;
+          if (keepHash) newUrl += u.hash;
+
+          return newUrl;
+        } catch {
+          return url.trim();
+        }
+      });
+
+      if (removeDup) {
+        result = [...new Set(result)];
+      }
+
+      displayResults(result);
+    }
+
+    function displayResults(urls) {
+      const container = document.getElementById("resultsContainer");
+      container.innerHTML = "";
+
+      const chunkSize = 500;
+      const chunks = [];
+
+      for (let i = 0; i < urls.length; i += chunkSize) {
+        chunks.push(urls.slice(i, i + chunkSize));
+      }
+
+      chunks.forEach((chunk, index) => {
+        const block = document.createElement("div");
+        block.className = "result-block";
+
+        const header = document.createElement("div");
+        header.className = "result-header";
+
+        const title = document.createElement("strong");
+        title.textContent = `Блок ${index + 1} (${chunk.length})`;
+
+        const copyBtn = document.createElement("button");
+        copyBtn.className = "copy-btn";
+        copyBtn.textContent = "Скопировать";
+        copyBtn.onclick = () => copyToClipboard(chunk.join("\n"));
+
+        header.appendChild(title);
+        header.appendChild(copyBtn);
+
+        const body = document.createElement("div");
+        body.className = "result-body";
+        body.textContent = chunk.join("\n");
+
+        block.appendChild(header);
+        block.appendChild(body);
+        container.appendChild(block);
+      });
+    }
+
+    function copyToClipboard(text) {
+      navigator.clipboard.writeText(text).then(() => {
+        alert("Скопировано в буфер обмена!");
+      }, () => {
+        alert("Ошибка копирования!");
+      });
+    }
+  </script>
+</body>
+</html>
